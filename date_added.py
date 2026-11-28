@@ -17,7 +17,7 @@ def get_oldest_date():
     return datetime.fromisoformat(oldest_date_str).astimezone()
 
 
-def update_date(item, date, name=""):
+def update_date(item, date, name="", force=False):
     if not date:
         print(f"Skipping '{name if name else item.title}' because it has no date")
         return
@@ -25,12 +25,7 @@ def update_date(item, date, name=""):
     date = min(max(date.astimezone(), get_oldest_date()), datetime.now().astimezone())
     added_at = getattr(item, "addedAt", None)
     updated_at = getattr(item, "updatedAt", None)
-    if (
-        added_at is not None
-        and updated_at is not None
-        and added_at.date() == date.date()
-        and updated_at.date() == date.date()
-    ):
+    if added_at is not None and updated_at is not None and added_at.date() == date.date() and updated_at.date() == date.date() and not force:
         print(f"Skipping '{name if name else item.title}' because its dates already match {date.date()}")
         return
 
@@ -55,19 +50,19 @@ def update_collection(collection_tag):
         print(f"Skipping '{collection.title}' because it has no dated items")
         return
 
-    update_date(collection, min(dates))
+    update_date(collection, min(dates), force=True)
 
 
 def update_show(show):
     for episode in show.episodes():
         if episode.index == 1 and episode.parentIndex == 1:
             # update the show to use the date of the first episode
-            update_date(show, episode.originallyAvailableAt, f"{show.title}")
+            update_date(show, episode.originallyAvailableAt, f"{show.title}", force=True)
 
         if episode.index == 1:
             # update the season to use the date of the first episode in the season
             season = show.season(season=episode.parentIndex)
-            update_date(season, episode.originallyAvailableAt, f"{show.title} (Season {episode.parentIndex})")
+            update_date(season, episode.originallyAvailableAt, f"{show.title} (Season {episode.parentIndex})", force=True)
 
         update_date(episode, episode.originallyAvailableAt, f"{show.title} (S{episode.parentIndex:02}E{episode.index:02}) - {episode.title}")
 
