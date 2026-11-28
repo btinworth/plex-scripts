@@ -5,6 +5,7 @@ Helper functions.
 """
 
 import time
+from functools import lru_cache
 
 import toml
 from plexapi.server import PlexServer
@@ -14,6 +15,7 @@ SERVER_RETRIES = 5
 SERVER_RETRY_DELAY = 5
 
 
+@lru_cache(maxsize=1)
 def get_config():
     config = toml.load("config.toml")
     return config

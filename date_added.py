@@ -7,14 +7,21 @@ updating the dates accordingly.
 """
 
 from datetime import datetime
+from functools import lru_cache
 
 import helpers
 
 
+@lru_cache(maxsize=1)
 def get_oldest_date():
     config = helpers.get_config()
     oldest_date_str = config["dates"]["oldest"]
     return datetime.fromisoformat(oldest_date_str).astimezone()
+
+
+@lru_cache(maxsize=1)
+def current_time():
+    return datetime.now().astimezone()
 
 
 def update_date(item, date, name="", force=False):
@@ -22,7 +29,7 @@ def update_date(item, date, name="", force=False):
         print(f"Skipping '{name if name else item.title}' because it has no date")
         return
 
-    date = min(max(date.astimezone(), get_oldest_date()), datetime.now().astimezone())
+    date = min(max(date.astimezone(), get_oldest_date()), current_time())
     added_at = getattr(item, "addedAt", None)
     updated_at = getattr(item, "updatedAt", None)
     if added_at is not None and updated_at is not None and added_at.date() == date.date() and updated_at.date() == date.date() and not force:
