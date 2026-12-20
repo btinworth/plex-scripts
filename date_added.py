@@ -10,6 +10,7 @@ from datetime import datetime
 from functools import lru_cache
 
 import helpers
+from plexapi.exceptions import BadRequest, NotFound
 
 
 @lru_cache(maxsize=1)
@@ -45,8 +46,11 @@ def update_movie(movie, collections=None):
     update_date(movie, movie.originallyAvailableAt)
 
     if collections is not None:
-        for collection in movie.collections:
-            collections.setdefault(collection.tag, collection)
+        try:
+            for collection in movie.collections:
+                collections.setdefault(collection.tag, collection)
+        except BadRequest as error:
+            print(f"Could not load collections for '{movie.title}': {error}")
 
 
 def update_collection(collection_tag):
@@ -79,10 +83,13 @@ def main():
     collections = {}
 
     for item in helpers.get_media(plex_server):
-        if item.type == "movie":
-            update_movie(item, collections)
-        elif item.type == "show":
-            update_show(item)
+        try:
+            if item.type == "movie":
+                update_movie(item, collections)
+            elif item.type == "show":
+                update_show(item)
+        except NotFound as error:
+            print(f"Skipping unavailable media item: {error}")
 
     for collection_tag in collections.values():
         update_collection(collection_tag)
